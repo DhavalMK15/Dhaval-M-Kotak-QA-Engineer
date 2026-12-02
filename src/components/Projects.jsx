@@ -331,6 +331,8 @@ export default function Projects() {
   const projectTouchStartX = useRef(0)
   const projectTouchStartY = useRef(0)
   const mobilePillRefs = useRef({})
+  const mobilePillListRef = useRef(null)
+  const prevActiveIdRef = useRef(activeId)
 
   // Touch gesture refs for sidebar swipe-to-close
   const sidebarTouchStartX = useRef(0)
@@ -349,15 +351,26 @@ export default function Projects() {
     setActiveId(newId)
   }
 
-  // Smoothly center the active pill in horizontal scroll on mobile
+  // Smoothly center the active pill inside its horizontal scroll bar on mobile without scrolling the page
   useEffect(() => {
-    if (mobilePillRefs.current[activeId]) {
-      mobilePillRefs.current[activeId].scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      })
-    }
+    if (prevActiveIdRef.current === activeId) return
+    prevActiveIdRef.current = activeId
+
+    const container = mobilePillListRef.current
+    const pill = mobilePillRefs.current[activeId]
+    if (!container || !pill) return
+
+    const containerRect = container.getBoundingClientRect()
+    const pillRect = pill.getBoundingClientRect()
+    const targetLeft =
+      container.scrollLeft +
+      (pillRect.left - containerRect.left) -
+      (container.clientWidth - pillRect.width) / 2
+
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    })
   }, [activeId])
 
   // Project swipe handlers (for mobile responsive gestures)
@@ -534,7 +547,7 @@ export default function Projects() {
         <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-10 xl:gap-14 items-start">
 
           {/* Mobile: Horizontal scrollable project selector */}
-          <div className="flex lg:hidden overflow-x-auto gap-2.5 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div ref={mobilePillListRef} className="flex lg:hidden overflow-x-auto gap-2.5 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
             {SHOWCASE_PROJECTS.map((p) => {
               const isActive = activeId === p.id
               return (
